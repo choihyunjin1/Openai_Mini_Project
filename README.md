@@ -1,4 +1,6 @@
-# Mail Shield Lab
+# Openai_Mini_Project
+
+## Mail Shield Lab
 
 Google 로그인으로 대시보드에 접속하고, Gmail/Yahoo/Naver 같은 외부 메일 계정을 IMAP으로 연결해 본문과 첨부파일까지 분석하는 해커톤용 웹서비스다. 고위험 메시지는 앱 내부에서 자동 격리 상태로 표시한다.
 
