@@ -1,0 +1,40 @@
+{
+  "name": "mail-shield-hackathon",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:seed": "tsx prisma/seed.ts",
+    "worker:sync": "tsx worker/process-inbox.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.16.0",
+    "clsx": "latest",
+    "imapflow": "^1.0.181",
+    "mailparser": "^3.7.5",
+    "mammoth": "^1.11.0",
+    "next": "latest",
+    "next-auth": "^5.0.0-beta.25",
+    "pdf-parse": "^1.1.1",
+    "prisma": "^6.16.0",
+    "react": "latest",
+    "react-dom": "latest",
+    "xlsx": "^0.18.5",
+    "zod": "latest"
+  },
+  "devDependencies": {
+    "@types/mailparser": "^3.4.6",
+    "@types/node": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "tsx": "latest",
+    "typescript": "latest",
+    "vitest": "latest"
+  }
+}

@@ -1,0 +1,170 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MailProvider {
+  GMAIL
+  YAHOO
+  NAVER
+  CUSTOM
+}
+
+enum MailProtocol {
+  IMAP
+  POP3
+}
+
+enum SyncStatus {
+  PENDING
+  VALID
+  INVALID
+  SYNCING
+  ERROR
+}
+
+enum JobStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+enum MessageDisposition {
+  INBOX
+  QUARANTINED
+  REVIEW
+}
+
+enum RiskLevel {
+  SAFE
+  SUSPICIOUS
+  PHISHING
+}
+
+enum ExtractionStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  UNSUPPORTED
+}
+
+enum FindingSeverity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+model MailAccount {
+  id                String       @id @default(cuid())
+  ownerEmail        String
+  provider          MailProvider
+  protocol          MailProtocol @default(IMAP)
+  label             String
+  email             String
+  host              String
+  port              Int
+  username          String
+  encryptedSecret   String
+  useTls            Boolean      @default(true)
+  syncStatus        SyncStatus   @default(PENDING)
+  syncError         String?
+  lastValidatedAt   DateTime?
+  lastSyncedAt      DateTime?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  messages          Message[]
+  syncJobs          SyncJob[]
+
+  @@unique([ownerEmail, email])
+  @@index([ownerEmail, createdAt])
+}
+
+model SyncJob {
+  id              String     @id @default(cuid())
+  mailAccountId   String
+  requestedBy     String
+  status          JobStatus  @default(QUEUED)
+  mode            String     @default("MANUAL")
+  error           String?
+  messagesCreated Int        @default(0)
+  findingsCreated Int        @default(0)
+  requestedAt     DateTime   @default(now())
+  startedAt       DateTime?
+  completedAt     DateTime?
+  updatedAt       DateTime   @updatedAt
+  mailAccount     MailAccount @relation(fields: [mailAccountId], references: [id], onDelete: Cascade)
+  messages        Message[]
+
+  @@index([mailAccountId, status, requestedAt])
+}
+
+model Message {
+  id                String              @id @default(cuid())
+  mailAccountId     String
+  syncJobId         String?
+  providerMessageId String
+  senderEmail       String
+  senderName        String?
+  senderDomain      String
+  replyTo           String?
+  subject           String
+  preview           String
+  bodyText          String
+  htmlText          String?
+  rawHeaders        Json
+  receivedAt        DateTime
+  riskLevel         RiskLevel          @default(SAFE)
+  riskScore         Float              @default(0)
+  disposition       MessageDisposition @default(INBOX)
+  analysisSummary   String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  mailAccount       MailAccount        @relation(fields: [mailAccountId], references: [id], onDelete: Cascade)
+  syncJob           SyncJob?           @relation(fields: [syncJobId], references: [id], onDelete: SetNull)
+  attachments       Attachment[]
+  findings          RiskFinding[]
+
+  @@unique([mailAccountId, providerMessageId])
+  @@index([mailAccountId, riskLevel, receivedAt])
+  @@index([disposition, receivedAt])
+}
+
+model Attachment {
+  id               String           @id @default(cuid())
+  messageId        String
+  filename         String
+  mimeType         String
+  extension        String?
+  sizeBytes        Int
+  storagePath      String?
+  extractedText    String?
+  extractionStatus ExtractionStatus @default(PENDING)
+  extractionError  String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  message          Message          @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  findings         RiskFinding[]
+
+  @@index([messageId, extractionStatus])
+}
+
+model RiskFinding {
+  id           String          @id @default(cuid())
+  messageId    String
+  attachmentId String?
+  source       String
+  severity     FindingSeverity
+  title        String
+  detail       String
+  score        Float
+  createdAt    DateTime        @default(now())
+  message      Message         @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  attachment   Attachment?     @relation(fields: [attachmentId], references: [id], onDelete: SetNull)
+
+  @@index([messageId, severity])
+}
